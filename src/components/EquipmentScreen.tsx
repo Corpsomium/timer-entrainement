@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Bar, BarKind, EquipmentInventory, Kettlebell, Plate } from '../types/equipment';
+import type { Bar, BarKind, EquipmentInventory, Kettlebell, Plate, Pulley } from '../types/equipment';
 import { BAR_KIND_OPTIONS } from '../types/equipment';
 import { formatKg } from '../utils/loadout';
 
@@ -7,6 +7,7 @@ type Editor =
   | { kind: 'bar'; value: Partial<Bar> & { kind: BarKind } }
   | { kind: 'plate'; value: Partial<Plate> }
   | { kind: 'kb'; value: Partial<Kettlebell> }
+  | { kind: 'pulley'; value: Partial<Pulley> }
   | null;
 
 interface EquipmentScreenProps {
@@ -18,6 +19,8 @@ interface EquipmentScreenProps {
   onRemovePlate: (id: string) => void;
   onUpsertKettlebell: (kb: Omit<Kettlebell, 'id'> & { id?: string }) => void;
   onRemoveKettlebell: (id: string) => void;
+  onUpsertPulley: (pulley: Omit<Pulley, 'id'> & { id?: string }) => void;
+  onRemovePulley: (id: string) => void;
   onReset: () => void;
 }
 
@@ -30,9 +33,12 @@ export function EquipmentScreen({
   onRemovePlate,
   onUpsertKettlebell,
   onRemoveKettlebell,
+  onUpsertPulley,
+  onRemovePulley,
   onReset,
 }: EquipmentScreenProps) {
   const [editor, setEditor] = useState<Editor>(null);
+  const pulleys = inventory.pulleys ?? [];
 
   return (
     <div className="equipment-screen">
@@ -55,7 +61,7 @@ export function EquipmentScreen({
       </div>
 
       <p className="hint equipment-lead">
-        Barres, disques et kettlebells utilisés pour proposer le chargement des poids.
+        Barres, disques, kettlebells et poulie utilisés pour proposer le chargement des poids.
       </p>
 
       <section className="equipment-section">
@@ -171,6 +177,48 @@ export function EquipmentScreen({
         </div>
       </section>
 
+      <section className="equipment-section">
+        <div className="equipment-section-head">
+          <h2>Poulie</h2>
+          <button
+            type="button"
+            className="btn btn-ghost btn-compact"
+            onClick={() =>
+              setEditor({
+                kind: 'pulley',
+                value: { name: 'Poulie', pinLengthCm: 25, pinWeightKg: 0, quantity: 1 },
+              })
+            }
+          >
+            + Ajouter
+          </button>
+        </div>
+        <div className="equipment-list">
+          {pulleys.length === 0 && (
+            <p className="hint">Aucune poulie — tige de chargement pour empiler les disques.</p>
+          )}
+          {pulleys.map((p) => (
+            <button
+              type="button"
+              key={p.id}
+              className="card equipment-row"
+              onClick={() => setEditor({ kind: 'pulley', value: { ...p } })}
+            >
+              <div>
+                <strong>{p.name || 'Poulie'}</strong>
+                <p>
+                  tige {formatKg(p.pinLengthCm)} cm
+                  {p.pinWeightKg != null && Number(p.pinWeightKg) > 0
+                    ? ` · poids tige ${formatKg(p.pinWeightKg)} kg`
+                    : ' · poids tige non compté'}
+                </p>
+              </div>
+              <span className="pill">×{p.quantity}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
       {editor && (
         <EquipmentEditor
           editor={editor}
@@ -198,10 +246,21 @@ export function EquipmentScreen({
                     ? null
                     : Number(next.value.thicknessCm),
               });
-            } else {
+            } else if (next.kind === 'kb') {
               onUpsertKettlebell({
                 id: next.value.id,
                 weightKg: Number(next.value.weightKg) || 0,
+                quantity: Math.max(1, Number(next.value.quantity) || 1),
+              });
+            } else {
+              onUpsertPulley({
+                id: next.value.id,
+                name: next.value.name || 'Poulie',
+                pinLengthCm: Math.max(0.1, Number(next.value.pinLengthCm) || 25),
+                pinWeightKg:
+                  next.value.pinWeightKg == null || Number.isNaN(Number(next.value.pinWeightKg))
+                    ? 0
+                    : Math.max(0, Number(next.value.pinWeightKg)),
                 quantity: Math.max(1, Number(next.value.quantity) || 1),
               });
             }
@@ -215,7 +274,8 @@ export function EquipmentScreen({
             if (!confirm('Supprimer cet élément ?')) return;
             if (editor.kind === 'bar') onRemoveBar(editor.value.id);
             else if (editor.kind === 'plate') onRemovePlate(editor.value.id);
-            else onRemoveKettlebell(editor.value.id);
+            else if (editor.kind === 'kb') onRemoveKettlebell(editor.value.id);
+            else onRemovePulley(editor.value.id);
             setEditor(null);
           }}
         />
@@ -238,7 +298,13 @@ function EquipmentEditor({
   const [draft, setDraft] = useState(editor);
 
   const title =
-    draft.kind === 'bar' ? 'Barre / manche' : draft.kind === 'plate' ? 'Disque' : 'Kettlebell';
+    draft.kind === 'bar'
+      ? 'Barre / manche'
+      : draft.kind === 'plate'
+        ? 'Disque'
+        : draft.kind === 'kb'
+          ? 'Kettlebell'
+          : 'Poulie';
 
   return (
     <div className="equipment-editor-backdrop" role="dialog" aria-modal="true" aria-label={title}>
@@ -396,6 +462,68 @@ function EquipmentEditor({
                   setDraft({
                     ...draft,
                     value: { ...draft.value, weightKg: parseFloat(e.target.value) },
+                  })
+                }
+              />
+            </label>
+            <label>
+              Quantité
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value={draft.value.quantity ?? 1}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    value: { ...draft.value, quantity: parseInt(e.target.value, 10) },
+                  })
+                }
+              />
+            </label>
+          </div>
+        )}
+
+        {draft.kind === 'pulley' && (
+          <div className="equipment-form">
+            <label>
+              Nom
+              <input
+                value={draft.value.name || ''}
+                onChange={(e) =>
+                  setDraft({ ...draft, value: { ...draft.value, name: e.target.value } })
+                }
+              />
+            </label>
+            <label>
+              Longueur utile de la tige (cm)
+              <input
+                type="number"
+                step="0.1"
+                min="0.1"
+                value={draft.value.pinLengthCm ?? 25}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    value: { ...draft.value, pinLengthCm: parseFloat(e.target.value) },
+                  })
+                }
+              />
+            </label>
+            <label>
+              Poids de la tige (kg, 0 = non compté)
+              <input
+                type="number"
+                step="0.1"
+                min="0"
+                value={draft.value.pinWeightKg ?? 0}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    value: {
+                      ...draft.value,
+                      pinWeightKg: e.target.value === '' ? 0 : parseFloat(e.target.value),
+                    },
                   })
                 }
               />

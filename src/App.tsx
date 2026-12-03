@@ -185,6 +185,8 @@ function App() {
             onRemovePlate={equipment.removePlate}
             onUpsertKettlebell={equipment.upsertKettlebell}
             onRemoveKettlebell={equipment.removeKettlebell}
+            onUpsertPulley={equipment.upsertPulley}
+            onRemovePulley={equipment.removePulley}
             onReset={equipment.resetToDefault}
           />
         )}

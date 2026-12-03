@@ -8,6 +8,7 @@ import type {
   Plate,
 } from '../types/equipment';
 import { parseWeightPrescription } from './parseWeight';
+import { formatPulleyText, suggestPulleyLoadout } from './pulleyLoadout';
 
 /** Work in integer centièmes de kg (1 = 0,01 kg) to avoid float drift. */
 export type Centi = number;
@@ -455,6 +456,10 @@ export function suggestLoadout(
     return suggestKettlebell(inventory, rx.count, rx.kg);
   }
 
+  if (effectiveType === 'poulie') {
+    return suggestPulleyLoadout(inventory, rx.count, rx.kg);
+  }
+
   const barKind = barKindForExercise(effectiveType);
   if (!barKind) return null;
 
@@ -492,6 +497,9 @@ export function formatLoadoutText(suggestion: LoadoutSuggestion): string {
   if (suggestion.kind === 'kettlebell') {
     const kb = suggestion.kettlebellKg;
     return `${suggestion.label} : ${formatKg(kb ?? 0)}`;
+  }
+  if (suggestion.kind === 'poulie') {
+    return formatPulleyText(suggestion);
   }
   if (suggestion.kind === 'none' || !suggestion.implements.length) {
     return suggestion.message || 'Impossible';

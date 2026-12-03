@@ -40,9 +40,22 @@ describe('availableEquipmentTypeOptions', () => {
       ],
       plates: [],
       kettlebells: [{ id: 'k', weightKg: 16, quantity: 2 }],
+      pulleys: [],
     };
     const values = availableEquipmentTypeOptions(inv).map((o) => o.value);
     expect(values).toEqual(['barre_droite', 'barre_ez', 'kettlebell', 'autre']);
+  });
+
+  it('includes Poulie when a pulley is in the kit', () => {
+    const inv: EquipmentInventory = {
+      ...createDefaultInventory(),
+      pulleys: [{ id: 'p', name: 'Poulie', pinLengthCm: 25, pinWeightKg: 0, quantity: 1 }],
+    };
+    const values = availableEquipmentTypeOptions(inv).map((o) => o.value);
+    expect(values).toEqual(['haltères', 'poulie', 'autre']);
+    expect(availableEquipmentTypeOptions(inv).find((o) => o.value === 'poulie')?.label).toBe(
+      'Poulie'
+    );
   });
 });
 

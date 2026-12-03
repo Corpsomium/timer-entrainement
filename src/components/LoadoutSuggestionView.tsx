@@ -46,6 +46,34 @@ function ImplementLine({ suggestion }: { suggestion: LoadoutSuggestion }) {
   const impl = suggestion.implements[0];
   if (!impl) return null;
 
+  if (suggestion.kind === 'poulie') {
+    const parts: number[] = [];
+    if (impl.barWeightKg > 0) parts.push(impl.barWeightKg);
+    parts.push(...impl.left);
+    return (
+      <div className="loadout-line loadout-line--stack">
+        <span className="loadout-label">{suggestion.label}</span>
+        <span className="loadout-sep">:</span>
+        {parts.length === 0 ? (
+          <span className="loadout-bar">0</span>
+        ) : (
+          <span className="loadout-side" aria-label="empilement tige">
+            {parts.map((w, i) => (
+              <span key={`s-${i}-${w}`} className="loadout-stack-part">
+                {i > 0 ? <span className="loadout-plus">+</span> : null}
+                <PlatePill kg={w} />
+              </span>
+            ))}
+          </span>
+        )}
+        <span className="loadout-eq" aria-hidden>
+          =
+        </span>
+        <span className="loadout-bar">{formatKg(impl.totalKg)} kg</span>
+      </div>
+    );
+  }
+
   return (
     <div className="loadout-line">
       <span className="loadout-label">{suggestion.label}</span>

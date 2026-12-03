@@ -2314,8 +2314,15 @@ input[type='number']:focus {
 
 .loadout-sep,
 .loadout-plus,
-.loadout-pipe {
+.loadout-pipe,
+.loadout-eq {
   opacity: 0.7;
+}
+
+.loadout-stack-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .loadout-bar {
