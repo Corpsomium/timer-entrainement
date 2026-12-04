@@ -7,6 +7,7 @@ export type ExerciseEquipmentType =
   | 'kettlebell'
   | 'barre_droite'
   | 'barre_ez'
+  | 'poulie'
   | 'bande'
   | 'poids_du_corps'
   | 'autre'
@@ -40,10 +41,29 @@ export interface Kettlebell {
   quantity: number;
 }
 
+/**
+ * Cable pulley with a plate-loading pin (single stack, no L/R mirror).
+ * Pin weight is optional and only counted when greater than 0.
+ */
+export interface Pulley {
+  id: string;
+  name: string;
+  /** Usable pin length for stacking plates (cm). */
+  pinLengthCm: number;
+  /**
+   * Own weight of the pin in kg.
+   * 0 / omitted / null → not counted (total = plates only).
+   */
+  pinWeightKg?: number | null;
+  quantity: number;
+}
+
 export interface EquipmentInventory {
   bars: Bar[];
   plates: Plate[];
   kettlebells: Kettlebell[];
+  /** Absent on older saved kits — treat as []. */
+  pulleys?: Pulley[];
 }
 
 /** Parsed prescription like "2x15kg" → count 2, kg 15. */
@@ -58,18 +78,18 @@ export type SideLoad = number[];
 
 export interface ImplementLoadout {
   barWeightKg: number;
-  /** Plates left of the handle (outer → collar). */
+  /** Plates left of the handle (outer → collar). For poulie: single stack. */
   left: SideLoad;
-  /** Plates right of the handle (collar → outer), mirrored. */
+  /** Plates right of the handle (collar → outer), mirrored. Empty for poulie. */
   right: SideLoad;
   totalKg: number;
 }
 
 export interface LoadoutSuggestion {
-  kind: 'plates' | 'kettlebell' | 'none';
+  kind: 'plates' | 'kettlebell' | 'poulie' | 'none';
   /** Exact match or nearest alternatives. */
   exact: boolean;
-  /** Human label e.g. "Par haltère". */
+  /** Human label e.g. "Par haltère" / "Tige". */
   label: string;
   implements: ImplementLoadout[];
   /** When exact is false. */
@@ -90,6 +110,7 @@ export const EXERCISE_EQUIPMENT_OPTIONS: { value: ExerciseEquipmentType; label: 
   { value: 'kettlebell', label: 'Kettlebell' },
   { value: 'barre_droite', label: 'Barre droite' },
   { value: 'barre_ez', label: 'Barre EZ' },
+  { value: 'poulie', label: 'Poulie' },
   { value: 'bande', label: 'Bande' },
   { value: 'poids_du_corps', label: 'Poids du corps' },
   { value: 'autre', label: 'Autre' },

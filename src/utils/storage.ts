@@ -1,5 +1,5 @@
 import type { SessionState, IllustrationHistory } from '../types';
-import type { EquipmentInventory, ExerciseEquipmentType } from '../types/equipment';
+import type { EquipmentInventory, ExerciseEquipmentType, Pulley } from '../types/equipment';
 import { createDefaultInventory } from './equipmentDefaults';
 
 const LS_BLOCK = 'muscu-timer-block';
@@ -90,13 +90,35 @@ function isInventory(v: unknown): v is EquipmentInventory {
   return Array.isArray(o.bars) && Array.isArray(o.plates) && Array.isArray(o.kettlebells);
 }
 
+/** Ensure newer fields exist so old localStorage kits keep working. */
+export function normalizeInventory(raw: EquipmentInventory): EquipmentInventory {
+  const pulleys: Pulley[] = Array.isArray(raw.pulleys)
+    ? raw.pulleys.filter((p) => p && typeof p === 'object').map((p) => ({
+        id: String(p.id || `pulley-${Math.random().toString(36).slice(2, 8)}`),
+        name: String(p.name || 'Poulie'),
+        pinLengthCm: Number(p.pinLengthCm) > 0 ? Number(p.pinLengthCm) : 25,
+        pinWeightKg:
+          p.pinWeightKg == null || Number.isNaN(Number(p.pinWeightKg))
+            ? 0
+            : Math.max(0, Number(p.pinWeightKg)),
+        quantity: Math.max(0, Number(p.quantity) || 0),
+      }))
+    : [];
+  return {
+    bars: raw.bars,
+    plates: raw.plates,
+    kettlebells: raw.kettlebells,
+    pulleys,
+  };
+}
+
 export function loadEquipment(): EquipmentInventory {
   try {
     const raw = localStorage.getItem(LS_EQUIPMENT);
     if (!raw) return createDefaultInventory();
     const parsed = JSON.parse(raw);
     if (!isInventory(parsed)) return createDefaultInventory();
-    return parsed;
+    return normalizeInventory(parsed);
   } catch (e) {
     return createDefaultInventory();
   }
@@ -104,7 +126,7 @@ export function loadEquipment(): EquipmentInventory {
 
 export function saveEquipment(inventory: EquipmentInventory): void {
   try {
-    localStorage.setItem(LS_EQUIPMENT, JSON.stringify(inventory));
+    localStorage.setItem(LS_EQUIPMENT, JSON.stringify(normalizeInventory(inventory)));
   } catch (e) {}
 }
 

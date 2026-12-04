@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Bar, EquipmentInventory, Kettlebell, Plate } from '../types/equipment';
+import type { Bar, EquipmentInventory, Kettlebell, Plate, Pulley } from '../types/equipment';
 import { createDefaultInventory } from '../utils/equipmentDefaults';
-import { loadEquipment, saveEquipment } from '../utils/storage';
+import { loadEquipment, normalizeInventory, saveEquipment } from '../utils/storage';
 
 function newId(prefix: string): string {
   return `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
@@ -75,6 +75,39 @@ export function useEquipment() {
     }));
   }, []);
 
+  const upsertPulley = useCallback((pulley: Omit<Pulley, 'id'> & { id?: string }) => {
+    setInventory((prev) => {
+      const base = normalizeInventory(prev);
+      const id = pulley.id || newId('pulley');
+      const next: Pulley = {
+        ...pulley,
+        id,
+        name: pulley.name?.trim() || 'Poulie',
+        pinLengthCm: Math.max(0.1, Number(pulley.pinLengthCm) || 25),
+        pinWeightKg:
+          pulley.pinWeightKg == null || Number.isNaN(Number(pulley.pinWeightKg))
+            ? 0
+            : Math.max(0, Number(pulley.pinWeightKg)),
+        quantity: Math.max(1, pulley.quantity || 1),
+      };
+      const list = [...(base.pulleys ?? [])];
+      const idx = list.findIndex((p) => p.id === id);
+      if (idx >= 0) list[idx] = next;
+      else list.push(next);
+      return { ...base, pulleys: list };
+    });
+  }, []);
+
+  const removePulley = useCallback((id: string) => {
+    setInventory((prev) => {
+      const base = normalizeInventory(prev);
+      return {
+        ...base,
+        pulleys: (base.pulleys ?? []).filter((p) => p.id !== id),
+      };
+    });
+  }, []);
+
   return {
     inventory,
     resetToDefault,
@@ -84,5 +117,7 @@ export function useEquipment() {
     removePlate,
     upsertKettlebell,
     removeKettlebell,
+    upsertPulley,
+    removePulley,
   };
 }

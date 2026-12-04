@@ -16,6 +16,7 @@ function inventory(overrides?: Partial<EquipmentInventory>): EquipmentInventory 
     bars: overrides?.bars ?? base.bars,
     plates: overrides?.plates ?? base.plates,
     kettlebells: overrides?.kettlebells ?? base.kettlebells,
+    pulleys: overrides?.pulleys ?? base.pulleys ?? [],
   };
 }
 

@@ -19,5 +19,6 @@ export function createDefaultInventory(): EquipmentInventory {
       { id: 'plate-5', weightKg: 5, quantity: 6, thicknessCm: 2.8 },
     ],
     kettlebells: [],
+    pulleys: [],
   };
 }

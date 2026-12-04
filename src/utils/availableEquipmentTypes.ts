@@ -38,11 +38,13 @@ export function availableEquipmentTypeOptions(
   const hasDroite = inventory.bars.some((b) => b.kind === 'barre_droite' && b.quantity > 0);
   const hasEz = inventory.bars.some((b) => b.kind === 'barre_ez' && b.quantity > 0);
   const hasKb = inventory.kettlebells.some((k) => k.quantity > 0);
+  const hasPulley = (inventory.pulleys ?? []).some((p) => p.quantity > 0);
 
   if (hasHalt) options.push(opt('haltères', 'Haltères', true));
   if (hasDroite) options.push(opt('barre_droite', 'Barre droite', true));
   if (hasEz) options.push(opt('barre_ez', 'Barre EZ', true));
   if (hasKb) options.push(opt('kettlebell', 'Kettlebell', true));
+  if (hasPulley) options.push(opt('poulie', 'Poulie', true));
 
   return [...options, AUCUN];
 }
